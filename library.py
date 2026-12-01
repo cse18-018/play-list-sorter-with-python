@@ -1,4 +1,6 @@
 """Library class: all playlists and operations spanning them."""
+import os
+
 from playlist import Playlist
 from song import Song
 
@@ -67,3 +69,15 @@ class Library:
         """Write every playlist and its songs to a text file."""
         with open(path, "w", encoding="utf-8") as f:
             f.write("\n".join(str(p) for p in self.playlists) + "\n")
+
+    def import_folder(self, folder, playlist_name):
+        """Add every audio file in a folder to a playlist; returns how many were added."""
+        pl = self.get_or_create(playlist_name)
+        added = 0
+        for file in sorted(os.listdir(folder)):
+            stem, ext = os.path.splitext(file)
+            path = os.path.join(folder, file)
+            if ext.lower() in (".mp3", ".wav", ".ogg") and not any(s.path == path for s in pl.songs):
+                pl.add(Song(stem, "Unknown", "Unknown", path))
+                added += 1
+        return added
