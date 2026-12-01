@@ -65,6 +65,32 @@ class TestMusicSorter(unittest.TestCase):
         self.assertEqual(new.load(path), 2)
         self.assertEqual(len(new.get("Rock").songs), 2)
 
+    def test_linked_list_links(self):
+        pl = self.lib.get("Rock")
+        self.assertIs(pl.head.next, pl.tail)
+        self.assertIs(pl.tail.prev, pl.head)
+        pl.add(Song("Mid", "Y", "Pop"))
+        pl.remove("Africa")
+        self.assertEqual([s.name for s in pl.songs], ["Zebra", "Mid"])
+        self.assertEqual(pl.head.song.name, "Zebra")
+        self.assertIs(pl.head.next, pl.tail)
+
+    def test_player_next_previous_stop(self):
+        from player import Player
+        pl = self.lib.get("Rock")
+        player = Player()
+        self.assertTrue(player.start(pl, ""))
+        player.next()
+        self.assertEqual(player.current.song.name, "Africa")
+        player.next()  # end of list: stays on last song
+        self.assertEqual(player.current.song.name, "Africa")
+        player.previous()
+        self.assertEqual(player.current.song.name, "Zebra")
+        player.pause()
+        self.assertTrue(player.paused)
+        player.stop()
+        self.assertIsNone(player.current)
+
 
 if __name__ == "__main__":
     unittest.main()

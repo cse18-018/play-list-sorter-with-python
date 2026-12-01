@@ -1,42 +1,80 @@
-"""Player class."""
+"""Player class: play, pause, resume, next, previous, stop."""
 import os
-import time
 
 try:
-    import pygame  # real audio playback (pip install pygame)
+    import pygame  # audio engine (pip install pygame-ce)
 except ImportError:
     pygame = None
 
 
 class Player:
-    """Plays a song's audio file with pygame, or simulates playback if there is none."""
+    """Plays songs from a playlist's linked list and moves along it."""
 
-    def play(self, song, seconds=3):
-        """Play the song's audio file; fall back to a simulated play."""
+    def __init__(self):
+        self.current = None  # the Node being played (None when stopped)
+        self.paused = False
+
+    def _audio_on(self):
+        """True if the audio engine is running."""
+        return pygame is not None and pygame.mixer.get_init() is not None
+
+    def start(self, playlist, song_name):
+        """Start playing from the named song (blank = first). False if not found."""
+        node = playlist.find_node(song_name)
+        if node:
+            self._play(node)
+        return node is not None
+
+    def _play(self, node):
+        """Load and play the audio file of one node."""
+        self.current, self.paused = node, False
+        song = node.song
         print(f"Now playing: {song.name} by {song.singer} [{song.genre}]")
-        if song.path:
-            if not os.path.isfile(song.path):
-                print(f"Audio file not found: {song.path}")
-            elif pygame is None:
-                print("pygame is not installed. Run: pip install pygame")
-            else:
-                return self._play_audio(song.path)
-        self._simulate(seconds)
+        if not song.path:
+            print("(no audio file for this song)")
+        elif not os.path.isfile(song.path):
+            print(f"Audio file not found: {song.path}")
+        elif pygame is None:
+            print("pygame is not installed. Run: pip install pygame-ce")
+        else:
+            try:
+                pygame.mixer.init()
+                pygame.mixer.music.load(song.path)
+                pygame.mixer.music.play()
+            except pygame.error as err:
+                print(f"Could not play audio: {err}")
 
-    def _play_audio(self, path):
-        """Play a real audio file until it ends or the user presses Enter."""
-        try:
-            pygame.mixer.init()
-            pygame.mixer.music.load(path)
-            pygame.mixer.music.play()
-            input("Playing... press Enter to stop.")
+    def pause(self):
+        """Pause the current song."""
+        if self._audio_on():
+            pygame.mixer.music.pause()
+        self.paused = True
+        print("Paused.")
+
+    def resume(self):
+        """Continue a paused song."""
+        if self._audio_on():
+            pygame.mixer.music.unpause()
+        self.paused = False
+        print("Resumed.")
+
+    def next(self):
+        """Play the next song in the linked list."""
+        if self.current.next:
+            self._play(self.current.next)
+        else:
+            print("End of playlist.")
+
+    def previous(self):
+        """Play the previous song in the linked list."""
+        if self.current.prev:
+            self._play(self.current.prev)
+        else:
+            print("Start of playlist.")
+
+    def stop(self):
+        """Stop playback completely."""
+        if self._audio_on():
             pygame.mixer.music.stop()
-        except pygame.error as err:
-            print(f"Could not play audio: {err}")
-
-    def _simulate(self, seconds):
-        """Pretend to play for a few seconds (no audio)."""
-        for i in range(1, seconds + 1):
-            time.sleep(1)
-            print(f"  ...{i}s")
-        print("Finished.")
+        self.current, self.paused = None, False
+        print("Stopped.")
