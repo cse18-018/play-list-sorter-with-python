@@ -19,9 +19,10 @@ class Menu:
             "8": ("Sort songs in each playlist", self.sort_songs),
             "9": ("Shuffle songs in each playlist", self.shuffle),
             "10": ("Export playlists to file", self.export),
-            "11": ("Play a song", self.play),
+            "11": ("Play music (pause/next/back/stop)", self.play),
             "12": ("Show all playlists", self.show),
             "13": ("Load playlists from file", self.load),
+            "14": ("Import a music folder", self.import_folder),
             "0": ("Exit", None),
         }
 
@@ -85,10 +86,22 @@ class Menu:
         print("Exported.")
 
     def play(self):
+        """Start a song (blank = first song), then open the player controls."""
         pl = self._playlist()
         if pl:
-            song = pl.find(input("Song name: ").strip())
-            self.player.play(song) if song else print("Song not found.")
+            if self.player.start(pl, input("Song name (blank = first): ").strip()):
+                self.controls()
+            else:
+                print("Song not found.")
+
+    def controls(self):
+        """Player control loop: pause, resume, next, back, stop."""
+        actions = {"p": self.player.pause, "r": self.player.resume,
+                   "n": self.player.next, "b": self.player.previous, "s": self.player.stop}
+        while self.player.current:
+            key = input("[p]ause [r]esume [n]ext [b]ack [s]top: ").strip().lower()
+            action = actions.get(key)
+            action() if action else print("Invalid control.")
 
     def show(self):
         print("\n".join(str(p) for p in self.lib.playlists) or "No playlists.")
@@ -98,6 +111,14 @@ class Menu:
             print(f"Loaded {self.lib.load(input('File name: ').strip())} playlist line(s).")
         except OSError:
             print("Could not read that file.")
+
+    def import_folder(self):
+        folder = input("Folder path: ").strip().strip('"')
+        try:
+            n = self.lib.import_folder(folder, input("Playlist name: ").strip())
+            print(f"Imported {n} song(s).")
+        except OSError:
+            print("Could not read that folder.")
 
     def run(self):
         """Main loop: show options, run the chosen one until Exit."""
