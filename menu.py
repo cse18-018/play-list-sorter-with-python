@@ -135,8 +135,5 @@ class Menu:
             choice = input("Choose: ").strip()
             if choice == "0":
                 break
-        action = self.options.get(choice)
-        if action:
-            action[1]()
-        else:
-            print("Invalid option.")
+            action = self.options.get(choice)
+            action[1]() if action else print("Invalid option.")
