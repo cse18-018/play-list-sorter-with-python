@@ -66,7 +66,10 @@ class Library:
         return count
 
     def export(self, path):
-        """Write every playlist and its songs to a text file."""
+        """Write every playlist and its songs to a text file (creates the folder if needed)."""
+        folder = os.path.dirname(path)
+        if folder:
+            os.makedirs(folder, exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
             f.write("\n".join(str(p) for p in self.playlists) + "\n")
 

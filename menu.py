@@ -1,4 +1,6 @@
 """Menu class: console interface."""
+import os
+
 from player import Player
 from song import Song
 
@@ -82,8 +84,11 @@ class Menu:
         print("Songs shuffled.")
 
     def export(self):
-        self.lib.export(input("File name: ").strip())
-        print("Exported.")
+        """Export to a file; a bare file name is saved inside the playlists folder."""
+        name = input("File name: ").strip()
+        path = name if os.path.dirname(name) else os.path.join("playlists", name)
+        self.lib.export(path)
+        print(f"Exported to {path}")
 
     def play(self):
         """Start a song (blank = first song), then open the player controls."""
@@ -107,8 +112,11 @@ class Menu:
         print("\n".join(str(p) for p in self.lib.playlists) or "No playlists.")
 
     def load(self):
+        """Load playlists from a file, also looking in the playlists folder."""
+        name = input("File name: ").strip()
+        path = name if os.path.isfile(name) else os.path.join("playlists", name)
         try:
-            print(f"Loaded {self.lib.load(input('File name: ').strip())} playlist line(s).")
+            print(f"Loaded {self.lib.load(path)} playlist line(s).")
         except OSError:
             print("Could not read that file.")
 
@@ -127,5 +135,8 @@ class Menu:
             choice = input("Choose: ").strip()
             if choice == "0":
                 break
-            action = self.options.get(choice)
-            action[1]() if action else print("Invalid option.")
+        action = self.options.get(choice)
+        if action:
+            action[1]()
+        else:
+            print("Invalid option.")
